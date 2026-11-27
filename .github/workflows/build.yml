@@ -1,0 +1,28 @@
+name: build
+on: [push]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.8.2'
+      - name: build every mod zip
+        run: |
+          mkdir -p output
+          for zip in *.zip; do
+            rm -rf "$RUNNER_TEMP/mod"
+            unzip -q "$zip" -d "$RUNNER_TEMP/mod"
+            dir=$(dirname "$(find "$RUNNER_TEMP/mod" -name settings.gradle | head -n 1)")
+            (cd "$dir" && gradle build && cp build/libs/*.jar "$GITHUB_WORKSPACE/output/")
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Artifacts
+          path: output/
